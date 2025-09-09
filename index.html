@@ -1,0 +1,2274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BarberPro - Sistema de Gestão</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .sidebar-item:hover { background: linear-gradient(135deg, #1f2937 0%, #374151 100%); }
+        .card-gradient { background: linear-gradient(135deg, #1f2937 0%, #111827 100%); }
+        .gold-gradient { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); }
+        .blue-gradient { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- Main App -->
+    <div id="mainApp">
+        <!-- Sidebar -->
+        <div class="fixed inset-y-0 left-0 w-64 bg-gray-900 shadow-xl z-50">
+            <div class="flex items-center justify-center h-16 bg-gradient-to-r from-yellow-400 to-yellow-600">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-cut text-white text-xl"></i>
+                    <span class="text-white text-xl font-bold">BarberPro</span>
+                </div>
+            </div>
+            
+            <div class="p-4">
+                <div class="flex items-center space-x-3 mb-6">
+                    <div class="w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-white"></i>
+                    </div>
+                    <div>
+                        <p class="text-white font-medium" id="userNameSidebar">Carregando...</p>
+                        <p class="text-gray-400 text-sm" id="userRoleSidebar">Barbeiro</p>
+                    </div>
+                </div>
+                
+                <nav class="space-y-2">
+                    <button onclick="showSection('dashboard')" class="sidebar-item w-full flex items-center space-x-3 px-4 py-3 text-gray-300 rounded-lg transition duration-200">
+                        <i class="fas fa-chart-line w-5"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button onclick="showSection('appointments')" class="sidebar-item w-full flex items-center space-x-3 px-4 py-3 text-gray-300 rounded-lg transition duration-200">
+                        <i class="fas fa-calendar-alt w-5"></i>
+                        <span>Agendamentos</span>
+                    </button>
+                    <button onclick="showSection('cashier')" class="sidebar-item w-full flex items-center space-x-3 px-4 py-3 text-gray-300 rounded-lg transition duration-200">
+                        <i class="fas fa-cash-register w-5"></i>
+                        <span>Caixa</span>
+                    </button>
+                    <button onclick="showSection('clients')" class="sidebar-item w-full flex items-center space-x-3 px-4 py-3 text-gray-300 rounded-lg transition duration-200">
+                        <i class="fas fa-users w-5"></i>
+                        <span>Clientes</span>
+                    </button>
+                    <button onclick="showSection('products')" class="sidebar-item w-full flex items-center space-x-3 px-4 py-3 text-gray-300 rounded-lg transition duration-200">
+                        <i class="fas fa-box w-5"></i>
+                        <span>Produtos</span>
+                    </button>
+                    <button onclick="showSection('reports')" class="sidebar-item w-full flex items-center space-x-3 px-4 py-3 text-gray-300 rounded-lg transition duration-200">
+                        <i class="fas fa-chart-bar w-5"></i>
+                        <span>Relatórios</span>
+                    </button>
+                    <button onclick="showSection('settings')" class="sidebar-item w-full flex items-center space-x-3 px-4 py-3 text-gray-300 rounded-lg transition duration-200">
+                        <i class="fas fa-cog w-5"></i>
+                        <span>Configurações</span>
+                    </button>
+                </nav>
+                
+                <div class="absolute bottom-4 left-4 right-4">
+                    <!-- User Selector -->
+                    <div class="mb-4 p-3 bg-gray-800 rounded-lg border border-gray-700">
+                        <label class="block text-xs font-medium text-gray-400 mb-2">Trocar Barbeiro:</label>
+                        <select id="userSelect" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                            <option value="">Selecione um barbeiro...</option>
+                        </select>
+                    </div>
+                    
+                    <div class="text-center text-gray-400 text-sm">
+                        <i class="fas fa-cut mb-2"></i>
+                        <p>BarberPro v1.0</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="ml-64 min-h-screen bg-gray-50">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b border-gray-200 px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <h1 id="pageTitle" class="text-2xl font-bold text-gray-800">Dashboard</h1>
+                    <div class="flex items-center space-x-4">
+                        <div class="text-right">
+                            <p class="text-sm text-gray-600">Hoje</p>
+                            <p class="font-semibold text-gray-800" id="currentDate"></p>
+                        </div>
+                        <div class="w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-white text-sm"></i>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Section -->
+            <div id="dashboardSection" class="p-6">
+                <!-- Financial Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="card-gradient rounded-2xl p-6 text-white">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <p class="text-gray-300 text-sm">Total do Dia</p>
+                                <p class="text-3xl font-bold" id="totalDay">R$ 0,00</p>
+                            </div>
+                            <div class="w-12 h-12 bg-yellow-500 rounded-full flex items-center justify-center">
+                                <i class="fas fa-coins text-white"></i>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                            <div>
+                                <p class="text-gray-400">Barbeiro (70%)</p>
+                                <p class="font-semibold" id="barberShare">R$ 0,00</p>
+                            </div>
+                            <div>
+                                <p class="text-gray-400">Barbearia (30%)</p>
+                                <p class="font-semibold" id="shopShare">R$ 0,00</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <p class="text-gray-600 text-sm">Agendamentos Hoje</p>
+                                <p class="text-3xl font-bold text-gray-800" id="appointmentsToday">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center">
+                                <i class="fas fa-calendar text-white"></i>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-500">
+                            <span id="completedAppointments">0</span> concluídos
+                        </p>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <p class="text-gray-600 text-sm">Produtos Vendidos</p>
+                                <p class="text-3xl font-bold text-gray-800" id="productsSold">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center">
+                                <i class="fas fa-shopping-cart text-white"></i>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-500">
+                            R$ <span id="productsRevenue">0,00</span> em vendas
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Recent Activities -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Atividades Recentes</h3>
+                    <div id="recentActivities" class="space-y-3">
+                        <div class="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                            <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                                <i class="fas fa-check text-white text-xs"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-800">Sistema carregado</p>
+                                <p class="text-sm text-gray-600">Aguardando dados do Firebase...</p>
+                            </div>
+                            <span class="text-xs text-gray-500">Agora</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Appointments Section -->
+            <div id="appointmentsSection" class="p-6 hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Agendamentos</h2>
+                    <button onclick="openAppointmentModal()" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg font-medium transition duration-200">
+                        <i class="fas fa-plus mr-2"></i>Novo Agendamento
+                    </button>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-6">
+                        <div class="flex space-x-4 mb-4">
+                            <button onclick="filterAppointments('today')" class="px-4 py-2 bg-yellow-500 text-white rounded-lg font-medium">Hoje</button>
+                            <button onclick="filterAppointments('week')" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-medium hover:bg-gray-300">Esta Semana</button>
+                            <button onclick="filterAppointments('all')" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-medium hover:bg-gray-300">Todos</button>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cliente</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Serviço</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data/Hora</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="appointmentsTable" class="bg-white divide-y divide-gray-200">
+                                <!-- Appointments will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cashier Section -->
+            <div id="cashierSection" class="p-6 hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Controle de Caixa</h2>
+                    <div class="flex space-x-3">
+                        <button id="openCashierBtn" onclick="openCashier()" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg font-medium transition duration-200">
+                            <i class="fas fa-play mr-2"></i>Abrir Caixa
+                        </button>
+                        <button id="closeCashierBtn" onclick="closeCashier()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-medium transition duration-200 hidden">
+                            <i class="fas fa-stop mr-2"></i>Fechar Caixa
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Cashier Status -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Status do Caixa</h3>
+                        <div id="cashierStatus" class="text-center py-8">
+                            <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-lock text-red-500 text-2xl"></i>
+                            </div>
+                            <p class="text-gray-600">Caixa Fechado</p>
+                        </div>
+                    </div>
+
+                    <!-- Quick Sale -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Venda Rápida</h3>
+                        <form id="quickSaleForm" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Serviço/Produto</label>
+                                <select id="quickSaleItem" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                                    <option value="">Selecione...</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Valor</label>
+                                <input type="number" id="quickSaleValue" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Forma de Pagamento</label>
+                                <select id="quickSalePayment" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                                    <option value="dinheiro">Dinheiro</option>
+                                    <option value="pix">PIX</option>
+                                    <option value="cartao">Cartão</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white py-2 rounded-lg font-medium transition duration-200">
+                                Registrar Venda
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Today's Movements -->
+                <div class="mt-6 bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Movimentações de Hoje</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Hora</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descrição</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pagamento</th>
+                                </tr>
+                            </thead>
+                            <tbody id="movementsTable" class="bg-white divide-y divide-gray-200">
+                                <!-- Movements will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Clients Section -->
+            <div id="clientsSection" class="p-6 hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Clientes</h2>
+                    <button onclick="openClientModal()" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg font-medium transition duration-200">
+                        <i class="fas fa-plus mr-2"></i>Novo Cliente
+                    </button>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+                    <div class="flex space-x-4 mb-4">
+                        <input type="text" id="clientSearch" placeholder="Buscar cliente..." class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                        <button onclick="filterClients('plan')" class="px-4 py-2 bg-blue-500 text-white rounded-lg font-medium hover:bg-blue-600">Planos</button>
+                        <button onclick="filterClients('all')" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-medium hover:bg-gray-300">Todos</button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nome</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Telefone</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plano</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cortes/Mês</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clientsTable" class="bg-white divide-y divide-gray-200">
+                                <!-- Clients will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Products Section -->
+            <div id="productsSection" class="p-6 hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Produtos</h2>
+                    <button onclick="openProductModal()" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg font-medium transition duration-200">
+                        <i class="fas fa-plus mr-2"></i>Novo Produto
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="productsGrid">
+                    <!-- Products will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Reports Section -->
+            <div id="reportsSection" class="p-6 hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Relatórios</h2>
+                
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Filtros</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Data Inicial</label>
+                            <input type="date" id="reportStartDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Data Final</label>
+                            <input type="date" id="reportEndDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                        </div>
+                        <div class="flex items-end">
+                            <button onclick="generateReport()" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white py-2 rounded-lg font-medium transition duration-200">
+                                Gerar Relatório
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="reportResults" class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+                    <p class="text-gray-500 text-center py-8">Selecione um período para gerar o relatório</p>
+                </div>
+            </div>
+
+            <!-- Settings Section -->
+            <div id="settingsSection" class="p-6 hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Configurações</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- User Settings -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Dados Pessoais</h3>
+                        <form id="userSettingsForm" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Nome</label>
+                                <input type="text" id="settingsName" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Telefone</label>
+                                <input type="tel" id="settingsPhone" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                            </div>
+                            <button type="submit" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white py-2 rounded-lg font-medium transition duration-200">
+                                Salvar Alterações
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Commission Settings -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Percentuais de Comissão</h3>
+                        <form id="commissionSettingsForm" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Percentual do Barbeiro (%)</label>
+                                <input type="number" id="barberPercentage" min="0" max="100" value="70" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Percentual da Barbearia (%)</label>
+                                <input type="number" id="shopPercentage" min="0" max="100" value="30" readonly class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100">
+                            </div>
+                            <button type="submit" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white py-2 rounded-lg font-medium transition duration-200">
+                                Salvar Percentuais
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Database Reset -->
+                <div class="mt-6 bg-red-50 border border-red-200 rounded-2xl p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center mr-3">
+                            <i class="fas fa-exclamation-triangle text-red-500"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-red-800">Zona de Perigo</h3>
+                            <p class="text-sm text-red-600">Ações irreversíveis do sistema</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg p-4 border border-red-200">
+                        <h4 class="font-medium text-gray-800 mb-2">Resetar Sistema Completo</h4>
+                        <p class="text-sm text-gray-600 mb-4">
+                            Esta ação irá apagar TODOS os dados (barbeiros, clientes, agendamentos, produtos, movimentações) 
+                            e criar uma estrutura inicial limpa com dados de exemplo.
+                        </p>
+                        <button id="resetSystemBtn" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-medium transition duration-200">
+                            <i class="fas fa-trash-alt mr-2"></i>Resetar Sistema Completo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Barber Management -->
+                <div class="mt-6 bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">Gerenciar Barbeiros</h3>
+                        <button onclick="openBarberModal()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg font-medium transition duration-200">
+                            <i class="fas fa-user-plus mr-2"></i>Novo Barbeiro
+                        </button>
+                    </div>
+                    <div id="barbersList" class="space-y-3">
+                        <!-- Barbers will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Services Management -->
+                <div class="mt-6 bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">Serviços Oferecidos</h3>
+                        <button onclick="openServiceModal()" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg font-medium transition duration-200">
+                            <i class="fas fa-plus mr-2"></i>Novo Serviço
+                        </button>
+                    </div>
+                    <div id="servicesList" class="space-y-3">
+                        <!-- Services will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Appointment Modal -->
+    <div id="appointmentModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Novo Agendamento</h3>
+                <button onclick="closeModal('appointmentModal')" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="appointmentForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Cliente</label>
+                    <select id="appointmentClient" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                        <option value="">Selecione um cliente</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Serviço</label>
+                    <select id="appointmentService" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                        <option value="">Selecione um serviço</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Data</label>
+                    <input type="date" id="appointmentDate" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Horário</label>
+                    <input type="time" id="appointmentTime" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                </div>
+                <div class="flex space-x-3">
+                    <button type="button" onclick="closeModal('appointmentModal')" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg font-medium transition duration-200">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white py-2 rounded-lg font-medium transition duration-200">
+                        Agendar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Client Modal -->
+    <div id="clientModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Novo Cliente</h3>
+                <button onclick="closeModal('clientModal')" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="clientForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nome Completo</label>
+                    <input type="text" id="clientName" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Telefone</label>
+                    <input type="tel" id="clientPhone" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                    <input type="email" id="clientEmail" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                </div>
+                <div class="flex items-center space-x-2">
+                    <input type="checkbox" id="clientPlan" class="rounded border-gray-300 text-yellow-500 focus:ring-yellow-500">
+                    <label for="clientPlan" class="text-sm font-medium text-gray-700">Cliente com plano mensal</label>
+                </div>
+                <div class="flex space-x-3">
+                    <button type="button" onclick="closeModal('clientModal')" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg font-medium transition duration-200">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white py-2 rounded-lg font-medium transition duration-200">
+                        Cadastrar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Product Modal -->
+    <div id="productModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Novo Produto</h3>
+                <button onclick="closeModal('productModal')" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="productForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nome do Produto</label>
+                    <input type="text" id="productName" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Preço</label>
+                    <input type="number" id="productPrice" step="0.01" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Estoque</label>
+                    <input type="number" id="productStock" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Descrição</label>
+                    <textarea id="productDescription" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent"></textarea>
+                </div>
+                <div class="flex space-x-3">
+                    <button type="button" onclick="closeModal('productModal')" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg font-medium transition duration-200">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white py-2 rounded-lg font-medium transition duration-200">
+                        Cadastrar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Barber Modal -->
+    <div id="barberModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Novo Barbeiro</h3>
+                <button onclick="closeModal('barberModal')" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="barberForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nome Completo</label>
+                    <input type="text" id="barberName" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                    <input type="email" id="barberEmail" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Telefone</label>
+                    <input type="tel" id="barberPhone" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Percentual do Barbeiro (%)</label>
+                    <input type="number" id="barberCommission" min="0" max="100" value="70" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div class="flex space-x-3">
+                    <button type="button" onclick="closeModal('barberModal')" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg font-medium transition duration-200">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg font-medium transition duration-200">
+                        Cadastrar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Service Modal -->
+    <div id="serviceModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Novo Serviço</h3>
+                <button onclick="closeModal('serviceModal')" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="serviceForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nome do Serviço</label>
+                    <input type="text" id="serviceName" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Preço</label>
+                    <input type="number" id="servicePrice" step="0.01" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Duração (minutos)</label>
+                    <input type="number" id="serviceDuration" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                </div>
+                <div class="flex space-x-3">
+                    <button type="button" onclick="closeModal('serviceModal')" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg font-medium transition duration-200">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white py-2 rounded-lg font-medium transition duration-200">
+                        Cadastrar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyD3ScwfW4Ld2WV6QCntph6HdvhT3xztZzU",
+            authDomain: "barbearia-a66e9.firebaseapp.com",
+            projectId: "barbearia-a66e9",
+            storageBucket: "barbearia-a66e9.firebasestorage.app",
+            messagingSenderId: "30136159716",
+            appId: "1:30136159716:web:05770f391df96196464bf1"
+        };
+
+        // Initialize Firebase
+        console.log('🔥 Inicializando Firebase...');
+        
+        let db;
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+            
+            // Configure Firestore settings
+            db.settings({
+                cacheSizeBytes: firebase.firestore.CACHE_SIZE_UNLIMITED
+            });
+            
+            console.log('✅ Firebase inicializado com sucesso!');
+            
+            // Test connection with a simple read
+            testFirebaseConnection();
+            
+        } catch (error) {
+            console.error('❌ Erro ao inicializar Firebase:', error);
+            alert('Erro ao conectar com o banco de dados. Verifique sua conexão com a internet.');
+        }
+
+        async function testFirebaseConnection() {
+            try {
+                console.log('🔍 Testando conexão com Firestore...');
+                
+                // Try to read from barbeiros collection
+                const testQuery = await db.collection('barbeiros').limit(1).get();
+                
+                console.log('✅ Conexão com Firestore confirmada!');
+                console.log(`📊 Teste de leitura: ${testQuery.size} documento(s) encontrado(s)`);
+                
+                return true;
+            } catch (error) {
+                console.error('❌ Erro na conexão com Firestore:', error);
+                
+                // Show user-friendly error message
+                if (error.code === 'permission-denied') {
+                    alert('Erro de permissão: Verifique as regras de segurança do Firestore');
+                } else if (error.code === 'unavailable') {
+                    alert('Serviço indisponível: Verifique sua conexão com a internet');
+                } else {
+                    alert(`Erro de conexão: ${error.message}`);
+                }
+                
+                return false;
+            }
+        }
+
+        // Global variables
+        let currentUser = null;
+        let currentSection = 'dashboard';
+        let cashierOpen = false;
+        let allBarbers = [];
+
+        // Collection names mapping - using the correct names from your Firebase
+        const COLLECTIONS = {
+            barbers: 'barbeiros',         // Use 'barbeiros' (Portuguese)
+            clients: 'clientes',          // Use 'clientes' (Portuguese)  
+            services: 'services',         // Use 'services' (lowercase)
+            products: 'produtos',         // Use 'produtos' (Portuguese)
+            appointments: 'agendamentos', // Use 'agendamentos' (Portuguese)
+            movements: 'movimentacoes',   // Use 'movimentacoes' (Portuguese)
+            closures: 'fechamentos'      // Use 'fechamentos' (lowercase)
+        };
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', async function() {
+            console.log('🚀 Iniciando aplicação...');
+            
+            updateCurrentDate();
+            setupEventListeners();
+            
+            // Wait for Firebase to be ready
+            let attempts = 0;
+            const maxAttempts = 10;
+            
+            while (!db && attempts < maxAttempts) {
+                console.log(`⏳ Aguardando Firebase... (tentativa ${attempts + 1}/${maxAttempts})`);
+                await new Promise(resolve => setTimeout(resolve, 500));
+                attempts++;
+            }
+            
+            if (!db) {
+                console.error('❌ Firebase não inicializou após múltiplas tentativas');
+                alert('Erro: Não foi possível conectar ao banco de dados');
+                return;
+            }
+            
+            console.log('🔗 Conectando ao Firebase...');
+            await loadAllBarbers();
+            
+            // Set default user (first barber or create demo user)
+            if (allBarbers.length > 0) {
+                console.log('✅ Barbeiros encontrados, carregando primeiro barbeiro...');
+                switchUser(allBarbers[0].id);
+            } else {
+                console.log('⚠️ Nenhum barbeiro encontrado');
+                // createDemoUser will be called from loadAllBarbers if needed
+            }
+        });
+
+        function updateCurrentDate() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('pt-BR', options);
+        }
+
+        function setupEventListeners() {
+            // User selector
+            document.getElementById('userSelect').addEventListener('change', function() {
+                if (this.value) {
+                    switchUser(this.value);
+                }
+            });
+
+            // Forms
+            document.getElementById('appointmentForm').addEventListener('submit', handleAppointmentSubmit);
+            document.getElementById('clientForm').addEventListener('submit', handleClientSubmit);
+            document.getElementById('productForm').addEventListener('submit', handleProductSubmit);
+            document.getElementById('serviceForm').addEventListener('submit', handleServiceSubmit);
+            document.getElementById('barberForm').addEventListener('submit', handleBarberSubmit);
+            document.getElementById('quickSaleForm').addEventListener('submit', handleQuickSale);
+            document.getElementById('userSettingsForm').addEventListener('submit', handleUserSettings);
+            document.getElementById('commissionSettingsForm').addEventListener('submit', handleCommissionSettings);
+
+            // Reset button
+            document.getElementById('resetSystemBtn').addEventListener('click', resetCompleteSystem);
+
+            // Commission percentage sync
+            document.getElementById('barberPercentage').addEventListener('input', function() {
+                const barberPercent = parseInt(this.value) || 0;
+                document.getElementById('shopPercentage').value = 100 - barberPercent;
+            });
+        }
+
+        async function loadAllBarbers() {
+            try {
+                console.log('📋 Carregando barbeiros do Firebase...');
+                
+                if (!db) {
+                    console.error('❌ Firestore não inicializado');
+                    return;
+                }
+
+                const barbersQuery = await db.collection(COLLECTIONS.barbers).get();
+                allBarbers = [];
+                const userSelect = document.getElementById('userSelect');
+                userSelect.innerHTML = '<option value="">Selecione um barbeiro...</option>';
+
+                console.log(`📊 Query executada: ${barbersQuery.size} documento(s) encontrado(s)`);
+
+                if (barbersQuery.empty) {
+                    console.log('⚠️ Nenhum barbeiro encontrado - Criando estrutura inicial...');
+                    await createInitialSetup();
+                    return;
+                }
+
+                barbersQuery.forEach(doc => {
+                    const barber = doc.data();
+                    console.log(`👤 Barbeiro encontrado: ${barber.nome} (ID: ${doc.id})`);
+                    
+                    allBarbers.push({ id: doc.id, ...barber });
+                    
+                    const option = document.createElement('option');
+                    option.value = doc.id;
+                    option.textContent = barber.nome;
+                    userSelect.appendChild(option);
+                });
+
+                console.log(`✅ ${allBarbers.length} barbeiros carregados com sucesso!`);
+                
+            } catch (error) {
+                console.error('❌ Erro ao carregar barbeiros:', error);
+                
+                if (error.code === 'permission-denied') {
+                    console.log('🔧 Criando estrutura inicial devido a permissões...');
+                    await createInitialSetup();
+                } else {
+                    alert(`Erro ao carregar barbeiros: ${error.message}`);
+                }
+            }
+        }
+
+        async function createInitialSetup() {
+            try {
+                console.log('🚀 Criando estrutura inicial completa...');
+                
+                // Criar barbeiro principal
+                const barbeiroPrincipal = {
+                    nome: 'João Silva',
+                    email: 'joao@barbearia.com',
+                    telefone: '(11) 99999-9999',
+                    percentualBarbeiro: 70,
+                    percentualBarbearia: 30,
+                    ativo: true,
+                    criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+                };
+
+                console.log('👤 Criando barbeiro principal...');
+                const barbeiroRef = await db.collection(COLLECTIONS.barbers).add(barbeiroPrincipal);
+                console.log(`✅ Barbeiro criado com ID: ${barbeiroRef.id}`);
+                
+                // Criar serviços padrão
+                const servicosPadrao = [
+                    { nome: 'Corte Simples', preco: 25, duracao: 30 },
+                    { nome: 'Corte + Barba', preco: 45, duracao: 60 },
+                    { nome: 'Barba', preco: 20, duracao: 30 },
+                    { nome: 'Corte Degradê', preco: 35, duracao: 45 },
+                    { nome: 'Sobrancelha', preco: 15, duracao: 15 }
+                ];
+
+                console.log('✂️ Criando serviços padrão...');
+                for (const servico of servicosPadrao) {
+                    await db.collection(COLLECTIONS.services).add({
+                        barbeiroId: barbeiroRef.id,
+                        nome: servico.nome,
+                        preco: servico.preco,
+                        duracao: servico.duracao,
+                        ativo: true,
+                        criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+
+                // Criar produtos padrão
+                const produtosPadrao = [
+                    { nome: 'Pomada Modeladora', preco: 25, estoque: 10, descricao: 'Pomada para modelar cabelo' },
+                    { nome: 'Shampoo Anticaspa', preco: 18, estoque: 15, descricao: 'Shampoo para cabelos com caspa' },
+                    { nome: 'Óleo para Barba', preco: 30, estoque: 8, descricao: 'Óleo hidratante para barba' },
+                    { nome: 'Cera Modeladora', preco: 22, estoque: 12, descricao: 'Cera para fixação forte' }
+                ];
+
+                console.log('🧴 Criando produtos padrão...');
+                for (const produto of produtosPadrao) {
+                    await db.collection(COLLECTIONS.products).add({
+                        barbeiroId: barbeiroRef.id,
+                        nome: produto.nome,
+                        preco: produto.preco,
+                        estoque: produto.estoque,
+                        descricao: produto.descricao,
+                        ativo: true,
+                        criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+
+                // Criar alguns clientes exemplo
+                const clientesExemplo = [
+                    { nome: 'Carlos Santos', telefone: '(11) 98765-4321', email: 'carlos@email.com', temPlano: true },
+                    { nome: 'Pedro Oliveira', telefone: '(11) 97654-3210', email: 'pedro@email.com', temPlano: false },
+                    { nome: 'Lucas Costa', telefone: '(11) 96543-2109', email: 'lucas@email.com', temPlano: true }
+                ];
+
+                console.log('👥 Criando clientes exemplo...');
+                for (const cliente of clientesExemplo) {
+                    await db.collection(COLLECTIONS.clients).add({
+                        barbeiroId: barbeiroRef.id,
+                        nome: cliente.nome,
+                        telefone: cliente.telefone,
+                        email: cliente.email,
+                        temPlanoMensal: cliente.temPlano,
+                        visitasMensais: 0,
+                        criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+
+                // Atualizar lista de barbeiros
+                allBarbers.push({ id: barbeiroRef.id, ...barbeiroPrincipal });
+                
+                const userSelect = document.getElementById('userSelect');
+                const option = document.createElement('option');
+                option.value = barbeiroRef.id;
+                option.textContent = barbeiroPrincipal.nome;
+                userSelect.appendChild(option);
+                
+                // Alternar para o barbeiro criado
+                console.log('🔄 Alternando para barbeiro criado...');
+                switchUser(barbeiroRef.id);
+                
+                console.log('🎉 Estrutura inicial criada com sucesso!');
+                alert('Sistema configurado com sucesso! Barbeiro, serviços, produtos e clientes exemplo foram criados.');
+                
+            } catch (error) {
+                console.error('❌ Erro ao criar estrutura inicial:', error);
+                alert(`Erro ao configurar sistema: ${error.message}`);
+            }
+        }
+
+        function switchUser(userId) {
+            const barber = allBarbers.find(b => b.id === userId);
+            if (!barber) return;
+
+            currentUser = { uid: userId };
+            document.getElementById('userSelect').value = userId;
+            
+            loadUserData(barber);
+            loadDashboardData();
+            
+            // Reload current section data
+            if (currentSection !== 'dashboard') {
+                showSection(currentSection);
+            }
+        }
+
+        function loadUserData(userData) {
+            try {
+                document.getElementById('userNameSidebar').textContent = userData.nome;
+                document.getElementById('settingsName').value = userData.nome;
+                document.getElementById('settingsPhone').value = userData.telefone || '';
+                document.getElementById('barberPercentage').value = userData.percentualBarbeiro || 70;
+                document.getElementById('shopPercentage').value = userData.percentualBarbearia || 30;
+            } catch (error) {
+                console.error('Error loading user data:', error);
+            }
+        }
+
+        function showSection(section) {
+            // Hide all sections
+            const sections = ['dashboard', 'appointments', 'cashier', 'clients', 'products', 'reports', 'settings'];
+            sections.forEach(s => {
+                document.getElementById(s + 'Section').classList.add('hidden');
+            });
+
+            // Show selected section
+            document.getElementById(section + 'Section').classList.remove('hidden');
+            currentSection = section;
+
+            // Update page title
+            const titles = {
+                dashboard: 'Dashboard',
+                appointments: 'Agendamentos',
+                cashier: 'Controle de Caixa',
+                clients: 'Clientes',
+                products: 'Produtos',
+                reports: 'Relatórios',
+                settings: 'Configurações'
+            };
+            document.getElementById('pageTitle').textContent = titles[section];
+
+            // Load section data
+            switch(section) {
+                case 'dashboard':
+                    loadDashboardData();
+                    break;
+                case 'appointments':
+                    loadAppointments();
+                    break;
+                case 'cashier':
+                    loadCashierData();
+                    break;
+                case 'clients':
+                    loadClients();
+                    break;
+                case 'products':
+                    loadProducts();
+                    break;
+                case 'settings':
+                    loadBarbers();
+                    loadServices();
+                    break;
+            }
+        }
+
+        async function loadDashboardData() {
+            if (!currentUser) {
+                console.log('Usuário não selecionado, pulando carregamento do dashboard');
+                return;
+            }
+
+            try {
+                console.log(`Carregando dados do dashboard para barbeiro: ${currentUser.uid}`);
+                const today = new Date();
+                const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+                const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+
+                // Load today's movements
+                const movementsQuery = await db.collection(COLLECTIONS.movements)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .where('data', '>=', startOfDay)
+                    .where('data', '<', endOfDay)
+                    .get();
+
+                console.log(`Encontradas ${movementsQuery.size} movimentações hoje`);
+
+                let totalDay = 0;
+                movementsQuery.forEach(doc => {
+                    totalDay += doc.data().valor || 0;
+                });
+
+                // Get user percentages
+                const userDoc = await db.collection(COLLECTIONS.barbers).doc(currentUser.uid).get();
+                const userData = userDoc.data();
+                const barberPercent = userData?.percentualBarbeiro || 70;
+                const shopPercent = userData?.percentualBarbearia || 30;
+
+                const barberShare = (totalDay * barberPercent) / 100;
+                const shopShareValue = (totalDay * shopPercent) / 100;
+
+                document.getElementById('totalDay').textContent = `R$ ${totalDay.toFixed(2)}`;
+                document.getElementById('barberShare').textContent = `R$ ${barberShare.toFixed(2)}`;
+                document.getElementById('shopShare').textContent = `R$ ${shopShareValue.toFixed(2)}`;
+
+                // Load appointments
+                const appointmentsQuery = await db.collection(COLLECTIONS.appointments)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .where('data', '>=', startOfDay)
+                    .where('data', '<', endOfDay)
+                    .get();
+
+                console.log(`Encontrados ${appointmentsQuery.size} agendamentos hoje`);
+
+                let appointmentsToday = 0;
+                let completedAppointments = 0;
+
+                appointmentsQuery.forEach(doc => {
+                    appointmentsToday++;
+                    if (doc.data().status === 'concluido') {
+                        completedAppointments++;
+                    }
+                });
+
+                document.getElementById('appointmentsToday').textContent = appointmentsToday;
+                document.getElementById('completedAppointments').textContent = completedAppointments;
+
+                // Load products sold today
+                const productMovements = movementsQuery.docs.filter(doc => doc.data().tipo === 'produto');
+                document.getElementById('productsSold').textContent = productMovements.length;
+                
+                const productsRevenue = productMovements.reduce((sum, doc) => sum + (doc.data().valor || 0), 0);
+                document.getElementById('productsRevenue').textContent = productsRevenue.toFixed(2);
+
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+            }
+        }
+
+        async function loadAppointments() {
+            try {
+                const appointmentsQuery = await db.collection(COLLECTIONS.appointments)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .orderBy('data', 'desc')
+                    .limit(50)
+                    .get();
+
+                const tbody = document.getElementById('appointmentsTable');
+                tbody.innerHTML = '';
+
+                for (const doc of appointmentsQuery.docs) {
+                    const appointment = doc.data();
+                    const row = document.createElement('tr');
+                    
+                    // Get client name
+                    let clientName = 'Cliente não encontrado';
+                    if (appointment.clienteId) {
+                        const clientDoc = await db.collection(COLLECTIONS.clients).doc(appointment.clienteId).get();
+                        if (clientDoc.exists) {
+                            clientName = clientDoc.data().nome;
+                        }
+                    }
+
+                    // Get service name
+                    let serviceName = 'Serviço não encontrado';
+                    if (appointment.servicoId) {
+                        const serviceDoc = await db.collection(COLLECTIONS.services).doc(appointment.servicoId).get();
+                        if (serviceDoc.exists) {
+                            serviceName = serviceDoc.data().nome;
+                        }
+                    }
+
+                    const date = appointment.data.toDate();
+                    const statusClass = appointment.status === 'concluido' ? 'bg-green-100 text-green-800' : 
+                                      appointment.status === 'cancelado' ? 'bg-red-100 text-red-800' : 
+                                      'bg-yellow-100 text-yellow-800';
+
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${clientName}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${serviceName}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${date.toLocaleDateString('pt-BR')} ${date.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">R$ ${(appointment.valor || 0).toFixed(2)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusClass}">
+                                ${appointment.status === 'concluido' ? 'Concluído' : 
+                                  appointment.status === 'cancelado' ? 'Cancelado' : 'Agendado'}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            ${appointment.status === 'agendado' ? 
+                                `<button onclick="completeAppointment('${doc.id}')" class="text-green-600 hover:text-green-900 mr-2">Concluir</button>
+                                 <button onclick="cancelAppointment('${doc.id}')" class="text-red-600 hover:text-red-900">Cancelar</button>` :
+                                '<span class="text-gray-400">-</span>'
+                            }
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                }
+
+                // Load clients and services for the appointment form
+                await loadClientsForSelect();
+                await loadServicesForSelect();
+
+            } catch (error) {
+                console.error('Error loading appointments:', error);
+            }
+        }
+
+        async function loadClientsForSelect() {
+            try {
+                const clientsQuery = await db.collection(COLLECTIONS.clients)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .orderBy('nome')
+                    .get();
+
+                const select = document.getElementById('appointmentClient');
+                select.innerHTML = '<option value="">Selecione um cliente</option>';
+
+                clientsQuery.forEach(doc => {
+                    const client = doc.data();
+                    const option = document.createElement('option');
+                    option.value = doc.id;
+                    option.textContent = client.nome;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading clients for select:', error);
+            }
+        }
+
+        async function loadServicesForSelect() {
+            try {
+                const servicesQuery = await db.collection(COLLECTIONS.services)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .orderBy('nome')
+                    .get();
+
+                const select = document.getElementById('appointmentService');
+                select.innerHTML = '<option value="">Selecione um serviço</option>';
+
+                const quickSaleSelect = document.getElementById('quickSaleItem');
+                quickSaleSelect.innerHTML = '<option value="">Selecione...</option>';
+
+                servicesQuery.forEach(doc => {
+                    const service = doc.data();
+                    
+                    // For appointment form
+                    const option = document.createElement('option');
+                    option.value = doc.id;
+                    option.textContent = `${service.nome} - R$ ${service.preco.toFixed(2)}`;
+                    select.appendChild(option);
+
+                    // For quick sale form
+                    const quickOption = document.createElement('option');
+                    quickOption.value = doc.id;
+                    quickOption.textContent = `${service.nome} - R$ ${service.preco.toFixed(2)}`;
+                    quickOption.dataset.price = service.preco;
+                    quickOption.dataset.type = 'servico';
+                    quickSaleSelect.appendChild(quickOption);
+                });
+
+                // Add products to quick sale
+                const productsQuery = await db.collection(COLLECTIONS.products)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .orderBy('nome')
+                    .get();
+
+                productsQuery.forEach(doc => {
+                    const product = doc.data();
+                    const quickOption = document.createElement('option');
+                    quickOption.value = doc.id;
+                    quickOption.textContent = `${product.nome} - R$ ${product.preco.toFixed(2)}`;
+                    quickOption.dataset.price = product.preco;
+                    quickOption.dataset.type = 'produto';
+                    quickSaleSelect.appendChild(quickOption);
+                });
+
+                // Update price when item is selected
+                quickSaleSelect.addEventListener('change', function() {
+                    const selectedOption = this.options[this.selectedIndex];
+                    if (selectedOption.dataset.price) {
+                        document.getElementById('quickSaleValue').value = selectedOption.dataset.price;
+                    }
+                });
+
+            } catch (error) {
+                console.error('Error loading services for select:', error);
+            }
+        }
+
+        async function completeAppointment(appointmentId) {
+            try {
+                const appointmentDoc = await db.collection(COLLECTIONS.appointments).doc(appointmentId).get();
+                const appointment = appointmentDoc.data();
+
+                // Update appointment status
+                await db.collection(COLLECTIONS.appointments).doc(appointmentId).update({
+                    status: 'concluido',
+                    concluidoEm: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                // Add to movements
+                await db.collection(COLLECTIONS.movements).add({
+                    barbeiroId: currentUser.uid,
+                    tipo: 'servico',
+                    descricao: `Serviço concluído - ${appointment.serviceName || 'Serviço'}`,
+                    valor: appointment.valor || 0,
+                    formaPagamento: 'pendente',
+                    data: new Date(),
+                    agendamentoId: appointmentId,
+                    criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert('Agendamento concluído com sucesso!');
+                loadAppointments();
+                loadDashboardData();
+            } catch (error) {
+                console.error('Error completing appointment:', error);
+                alert('Erro ao concluir agendamento');
+            }
+        }
+
+        async function cancelAppointment(appointmentId) {
+            if (confirm('Tem certeza que deseja cancelar este agendamento?')) {
+                try {
+                    await db.collection(COLLECTIONS.appointments).doc(appointmentId).update({
+                        status: 'cancelado',
+                        canceladoEm: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+
+                    alert('Agendamento cancelado com sucesso!');
+                    loadAppointments();
+                } catch (error) {
+                    console.error('Error cancelling appointment:', error);
+                    alert('Erro ao cancelar agendamento');
+                }
+            }
+        }
+
+        async function loadCashierData() {
+            try {
+                // Check if cashier is open
+                const today = new Date();
+                const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+                
+                const cashierQuery = await db.collection(COLLECTIONS.closures)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .where('data', '>=', startOfDay)
+                    .where('status', '==', 'aberto')
+                    .get();
+
+                cashierOpen = !cashierQuery.empty;
+                updateCashierUI();
+
+                // Load today's movements
+                await loadTodayMovements();
+
+            } catch (error) {
+                console.error('Error loading cashier data:', error);
+            }
+        }
+
+        function updateCashierUI() {
+            const statusDiv = document.getElementById('cashierStatus');
+            const openBtn = document.getElementById('openCashierBtn');
+            const closeBtn = document.getElementById('closeCashierBtn');
+
+            if (cashierOpen) {
+                statusDiv.innerHTML = `
+                    <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-unlock text-green-500 text-2xl"></i>
+                    </div>
+                    <p class="text-gray-600">Caixa Aberto</p>
+                    <p class="text-sm text-gray-500 mt-2">Iniciado hoje</p>
+                `;
+                openBtn.classList.add('hidden');
+                closeBtn.classList.remove('hidden');
+            } else {
+                statusDiv.innerHTML = `
+                    <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-lock text-red-500 text-2xl"></i>
+                    </div>
+                    <p class="text-gray-600">Caixa Fechado</p>
+                `;
+                openBtn.classList.remove('hidden');
+                closeBtn.classList.add('hidden');
+            }
+        }
+
+        async function openCashier() {
+            try {
+                await db.collection(COLLECTIONS.closures).add({
+                    barbeiroId: currentUser.uid,
+                    data: new Date(),
+                    status: 'aberto',
+                    abertoEm: firebase.firestore.FieldValue.serverTimestamp(),
+                    valorInicial: 0
+                });
+
+                cashierOpen = true;
+                updateCashierUI();
+                alert('Caixa aberto com sucesso!');
+            } catch (error) {
+                console.error('Error opening cashier:', error);
+                alert('Erro ao abrir caixa');
+            }
+        }
+
+        async function closeCashier() {
+            if (!confirm('Tem certeza que deseja fechar o caixa? Esta ação não pode ser desfeita.')) {
+                return;
+            }
+
+            try {
+                // Calculate total for the day
+                const today = new Date();
+                const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+                const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+
+                const movementsQuery = await db.collection(COLLECTIONS.movements)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .where('data', '>=', startOfDay)
+                    .where('data', '<', endOfDay)
+                    .get();
+
+                let totalValue = 0;
+                const paymentMethods = { dinheiro: 0, pix: 0, cartao: 0 };
+
+                movementsQuery.forEach(doc => {
+                    const movement = doc.data();
+                    totalValue += movement.valor || 0;
+                    if (movement.formaPagamento && paymentMethods.hasOwnProperty(movement.formaPagamento)) {
+                        paymentMethods[movement.formaPagamento] += movement.valor || 0;
+                    }
+                });
+
+                // Get user percentages
+                const userDoc = await db.collection(COLLECTIONS.barbers).doc(currentUser.uid).get();
+                const userData = userDoc.data();
+                const barberPercent = userData?.percentualBarbeiro || 70;
+
+                const barberShare = (totalValue * barberPercent) / 100;
+                const shopShare = totalValue - barberShare;
+
+                // Update the open cashier record
+                const openCashierQuery = await db.collection(COLLECTIONS.closures)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .where('data', '>=', startOfDay)
+                    .where('status', '==', 'aberto')
+                    .get();
+
+                if (!openCashierQuery.empty) {
+                    const cashierDoc = openCashierQuery.docs[0];
+                    await db.collection(COLLECTIONS.closures).doc(cashierDoc.id).update({
+                        status: 'fechado',
+                        fechadoEm: firebase.firestore.FieldValue.serverTimestamp(),
+                        valorTotal: totalValue,
+                        parteBarbeiro: barberShare,
+                        parteBarbearia: shopShare,
+                        formasPagamento: paymentMethods,
+                        quantidadeMovimentacoes: movementsQuery.size
+                    });
+                }
+
+                cashierOpen = false;
+                updateCashierUI();
+                alert(`Caixa fechado com sucesso!\nTotal: R$ ${totalValue.toFixed(2)}\nSua parte: R$ ${barberShare.toFixed(2)}`);
+                
+            } catch (error) {
+                console.error('Error closing cashier:', error);
+                alert('Erro ao fechar caixa');
+            }
+        }
+
+        async function loadTodayMovements() {
+            try {
+                const today = new Date();
+                const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+                const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+
+                const movementsQuery = await db.collection(COLLECTIONS.movements)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .where('data', '>=', startOfDay)
+                    .where('data', '<', endOfDay)
+                    .orderBy('data', 'desc')
+                    .get();
+
+                const tbody = document.getElementById('movementsTable');
+                tbody.innerHTML = '';
+
+                movementsQuery.forEach(doc => {
+                    const movement = doc.data();
+                    const row = document.createElement('tr');
+                    const time = movement.data.toDate().toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+                    
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${time}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${movement.descricao}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">R$ ${movement.valor.toFixed(2)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${movement.formaPagamento || 'Pendente'}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+            } catch (error) {
+                console.error('Error loading today movements:', error);
+            }
+        }
+
+        async function handleQuickSale(e) {
+            e.preventDefault();
+            
+            if (!cashierOpen) {
+                alert('Abra o caixa primeiro para registrar vendas');
+                return;
+            }
+
+            const itemId = document.getElementById('quickSaleItem').value;
+            const value = parseFloat(document.getElementById('quickSaleValue').value);
+            const paymentMethod = document.getElementById('quickSalePayment').value;
+
+            if (!itemId || !value) {
+                alert('Preencha todos os campos');
+                return;
+            }
+
+            try {
+                const selectedOption = document.getElementById('quickSaleItem').options[document.getElementById('quickSaleItem').selectedIndex];
+                const itemType = selectedOption.dataset.type;
+                const itemName = selectedOption.textContent.split(' - ')[0];
+
+                // Add to movements
+                await db.collection(COLLECTIONS.movements).add({
+                    barbeiroId: currentUser.uid,
+                    tipo: itemType,
+                    descricao: `${itemType === 'servico' ? 'Serviço' : 'Produto'}: ${itemName}`,
+                    valor: value,
+                    formaPagamento: paymentMethod,
+                    data: new Date(),
+                    itemId: itemId,
+                    criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                // If it's a product, update stock
+                if (itemType === 'produto') {
+                    const productDoc = await db.collection(COLLECTIONS.products).doc(itemId).get();
+                    if (productDoc.exists) {
+                        const currentStock = productDoc.data().estoque || 0;
+                        await db.collection(COLLECTIONS.products).doc(itemId).update({
+                            estoque: Math.max(0, currentStock - 1)
+                        });
+                    }
+                }
+
+                alert('Venda registrada com sucesso!');
+                document.getElementById('quickSaleForm').reset();
+                loadTodayMovements();
+                loadDashboardData();
+
+            } catch (error) {
+                console.error('Error registering quick sale:', error);
+                alert('Erro ao registrar venda');
+            }
+        }
+
+        async function loadClients() {
+            try {
+                const clientsQuery = await db.collection(COLLECTIONS.clients)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .orderBy('nome')
+                    .get();
+
+                const tbody = document.getElementById('clientsTable');
+                tbody.innerHTML = '';
+
+                clientsQuery.forEach(doc => {
+                    const client = doc.data();
+                    const row = document.createElement('tr');
+                    
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${client.nome}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${client.telefone}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${client.temPlanoMensal ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">
+                                ${client.temPlanoMensal ? 'Ativo' : 'Sem plano'}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${client.visitasMensais || 0}/4</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            ${client.temPlanoMensal ? 
+                                `<button onclick="markVisit('${doc.id}')" class="text-blue-600 hover:text-blue-900 mr-2">Marcar Presença</button>` : ''
+                            }
+                            <button onclick="editClient('${doc.id}')" class="text-yellow-600 hover:text-yellow-900">Editar</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+            } catch (error) {
+                console.error('Error loading clients:', error);
+            }
+        }
+
+        async function markVisit(clientId) {
+            try {
+                const clientDoc = await db.collection(COLLECTIONS.clients).doc(clientId).get();
+                const client = clientDoc.data();
+                
+                const currentVisits = client.visitasMensais || 0;
+                if (currentVisits >= 4) {
+                    alert('Cliente já atingiu o limite de 4 cortes mensais');
+                    return;
+                }
+
+                await db.collection(COLLECTIONS.clients).doc(clientId).update({
+                    visitasMensais: currentVisits + 1,
+                    ultimaVisita: new Date()
+                });
+
+                alert('Presença marcada com sucesso!');
+                loadClients();
+
+            } catch (error) {
+                console.error('Error marking visit:', error);
+                alert('Erro ao marcar presença');
+            }
+        }
+
+        async function loadProducts() {
+            try {
+                const productsQuery = await db.collection(COLLECTIONS.products)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .orderBy('nome')
+                    .get();
+
+                const grid = document.getElementById('productsGrid');
+                grid.innerHTML = '';
+
+                productsQuery.forEach(doc => {
+                    const product = doc.data();
+                    const card = document.createElement('div');
+                    card.className = 'bg-white rounded-2xl shadow-sm border border-gray-200 p-6';
+                    
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-box text-blue-500"></i>
+                            </div>
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full ${product.estoque > 10 ? 'bg-green-100 text-green-800' : product.estoque > 0 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}">
+                                ${product.estoque} em estoque
+                            </span>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800 mb-2">${product.nome}</h3>
+                        <p class="text-gray-600 text-sm mb-4">${product.descricao || 'Sem descrição'}</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-2xl font-bold text-gray-800">R$ ${product.preco.toFixed(2)}</span>
+                            <button onclick="sellProduct('${doc.id}')" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg font-medium transition duration-200 ${product.estoque === 0 ? 'opacity-50 cursor-not-allowed' : ''}" ${product.estoque === 0 ? 'disabled' : ''}>
+                                Vender
+                            </button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+
+            } catch (error) {
+                console.error('Error loading products:', error);
+            }
+        }
+
+        async function sellProduct(productId) {
+            if (!cashierOpen) {
+                alert('Abra o caixa primeiro para registrar vendas');
+                return;
+            }
+
+            const paymentMethod = prompt('Forma de pagamento:\n1 - Dinheiro\n2 - PIX\n3 - Cartão\n\nDigite o número:');
+            const methods = { '1': 'dinheiro', '2': 'pix', '3': 'cartao' };
+            
+            if (!methods[paymentMethod]) {
+                alert('Forma de pagamento inválida');
+                return;
+            }
+
+            try {
+                const productDoc = await db.collection(COLLECTIONS.products).doc(productId).get();
+                const product = productDoc.data();
+
+                if (product.estoque <= 0) {
+                    alert('Produto sem estoque');
+                    return;
+                }
+
+                // Add to movements
+                await db.collection(COLLECTIONS.movements).add({
+                    barbeiroId: currentUser.uid,
+                    tipo: 'produto',
+                    descricao: `Produto: ${product.nome}`,
+                    valor: product.preco,
+                    formaPagamento: methods[paymentMethod],
+                    data: new Date(),
+                    produtoId: productId,
+                    criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                // Update stock
+                await db.collection(COLLECTIONS.products).doc(productId).update({
+                    estoque: product.estoque - 1
+                });
+
+                alert('Produto vendido com sucesso!');
+                loadProducts();
+                loadDashboardData();
+
+            } catch (error) {
+                console.error('Error selling product:', error);
+                alert('Erro ao vender produto');
+            }
+        }
+
+        async function loadBarbers() {
+            try {
+                const barbersQuery = await db.collection(COLLECTIONS.barbers).orderBy('nome').get();
+                const barbersList = document.getElementById('barbersList');
+                barbersList.innerHTML = '';
+
+                barbersQuery.forEach(doc => {
+                    const barber = doc.data();
+                    const barberDiv = document.createElement('div');
+                    barberDiv.className = 'flex items-center justify-between p-4 bg-gray-50 rounded-lg';
+                    
+                    barberDiv.innerHTML = `
+                        <div>
+                            <h4 class="font-medium text-gray-800">${barber.nome}</h4>
+                            <p class="text-sm text-gray-600">${barber.email} - ${barber.telefone}</p>
+                            <p class="text-xs text-gray-500">Comissão: ${barber.percentualBarbeiro || 70}%</p>
+                        </div>
+                        <button onclick="deleteBarber('${doc.id}')" class="text-red-600 hover:text-red-800">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    `;
+                    barbersList.appendChild(barberDiv);
+                });
+
+            } catch (error) {
+                console.error('Error loading barbers:', error);
+            }
+        }
+
+        async function loadServices() {
+            try {
+                const servicesQuery = await db.collection(COLLECTIONS.services)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .orderBy('nome')
+                    .get();
+
+                const servicesList = document.getElementById('servicesList');
+                servicesList.innerHTML = '';
+
+                servicesQuery.forEach(doc => {
+                    const service = doc.data();
+                    const serviceDiv = document.createElement('div');
+                    serviceDiv.className = 'flex items-center justify-between p-4 bg-gray-50 rounded-lg';
+                    
+                    serviceDiv.innerHTML = `
+                        <div>
+                            <h4 class="font-medium text-gray-800">${service.nome}</h4>
+                            <p class="text-sm text-gray-600">R$ ${service.preco.toFixed(2)} - ${service.duracao} min</p>
+                        </div>
+                        <button onclick="deleteService('${doc.id}')" class="text-red-600 hover:text-red-800">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    `;
+                    servicesList.appendChild(serviceDiv);
+                });
+
+            } catch (error) {
+                console.error('Error loading services:', error);
+            }
+        }
+
+        async function deleteService(serviceId) {
+            if (confirm('Tem certeza que deseja excluir este serviço?')) {
+                try {
+                    await db.collection(COLLECTIONS.services).doc(serviceId).delete();
+                    alert('Serviço excluído com sucesso!');
+                    loadServices();
+                } catch (error) {
+                    console.error('Error deleting service:', error);
+                    alert('Erro ao excluir serviço');
+                }
+            }
+        }
+
+        // Form handlers
+        async function handleAppointmentSubmit(e) {
+            e.preventDefault();
+            
+            const clientId = document.getElementById('appointmentClient').value;
+            const serviceId = document.getElementById('appointmentService').value;
+            const date = document.getElementById('appointmentDate').value;
+            const time = document.getElementById('appointmentTime').value;
+
+            if (!clientId || !serviceId || !date || !time) {
+                alert('Preencha todos os campos');
+                return;
+            }
+
+            try {
+                const serviceDoc = await db.collection(COLLECTIONS.services).doc(serviceId).get();
+                const service = serviceDoc.data();
+
+                const appointmentDate = new Date(`${date}T${time}`);
+
+                await db.collection(COLLECTIONS.appointments).add({
+                    barbeiroId: currentUser.uid,
+                    clienteId: clientId,
+                    servicoId: serviceId,
+                    nomeServico: service.nome,
+                    valor: service.preco,
+                    data: appointmentDate,
+                    status: 'agendado',
+                    criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert('Agendamento criado com sucesso!');
+                closeModal('appointmentModal');
+                document.getElementById('appointmentForm').reset();
+                loadAppointments();
+
+            } catch (error) {
+                console.error('Error creating appointment:', error);
+                alert('Erro ao criar agendamento');
+            }
+        }
+
+        async function handleClientSubmit(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('clientName').value;
+            const phone = document.getElementById('clientPhone').value;
+            const email = document.getElementById('clientEmail').value;
+            const hasMonthlyPlan = document.getElementById('clientPlan').checked;
+
+            try {
+                await db.collection(COLLECTIONS.clients).add({
+                    barbeiroId: currentUser.uid,
+                    nome: name,
+                    telefone: phone,
+                    email: email,
+                    temPlanoMensal: hasMonthlyPlan,
+                    visitasMensais: 0,
+                    criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert('Cliente cadastrado com sucesso!');
+                closeModal('clientModal');
+                document.getElementById('clientForm').reset();
+                loadClients();
+
+            } catch (error) {
+                console.error('Error creating client:', error);
+                alert('Erro ao cadastrar cliente');
+            }
+        }
+
+        async function handleProductSubmit(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('productName').value;
+            const price = parseFloat(document.getElementById('productPrice').value);
+            const stock = parseInt(document.getElementById('productStock').value);
+            const description = document.getElementById('productDescription').value;
+
+            try {
+                await db.collection(COLLECTIONS.products).add({
+                    barbeiroId: currentUser.uid,
+                    nome: name,
+                    preco: price,
+                    estoque: stock,
+                    descricao: description,
+                    criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert('Produto cadastrado com sucesso!');
+                closeModal('productModal');
+                document.getElementById('productForm').reset();
+                loadProducts();
+
+            } catch (error) {
+                console.error('Error creating product:', error);
+                alert('Erro ao cadastrar produto');
+            }
+        }
+
+        async function handleBarberSubmit(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('barberName').value;
+            const email = document.getElementById('barberEmail').value;
+            const phone = document.getElementById('barberPhone').value;
+            const commission = parseInt(document.getElementById('barberCommission').value);
+
+            try {
+                await db.collection(COLLECTIONS.barbers).add({
+                    nome: name,
+                    email: email,
+                    telefone: phone,
+                    percentualBarbeiro: commission,
+                    percentualBarbearia: 100 - commission,
+                    ativo: true,
+                    criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert('Barbeiro cadastrado com sucesso!');
+                closeModal('barberModal');
+                document.getElementById('barberForm').reset();
+                loadBarbers();
+                loadAllBarbers(); // Refresh the user selector
+
+            } catch (error) {
+                console.error('Error creating barber:', error);
+                alert('Erro ao cadastrar barbeiro');
+            }
+        }
+
+        async function handleServiceSubmit(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('serviceName').value;
+            const price = parseFloat(document.getElementById('servicePrice').value);
+            const duration = parseInt(document.getElementById('serviceDuration').value);
+
+            try {
+                await db.collection(COLLECTIONS.services).add({
+                    barbeiroId: currentUser.uid,
+                    nome: name,
+                    preco: price,
+                    duracao: duration,
+                    criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert('Serviço cadastrado com sucesso!');
+                closeModal('serviceModal');
+                document.getElementById('serviceForm').reset();
+                loadServices();
+
+            } catch (error) {
+                console.error('Error creating service:', error);
+                alert('Erro ao cadastrar serviço');
+            }
+        }
+
+        async function handleUserSettings(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('settingsName').value;
+            const phone = document.getElementById('settingsPhone').value;
+
+            try {
+                await db.collection(COLLECTIONS.barbers).doc(currentUser.uid).update({
+                    nome: name,
+                    telefone: phone
+                });
+
+                alert('Dados atualizados com sucesso!');
+                document.getElementById('userNameSidebar').textContent = name;
+
+            } catch (error) {
+                console.error('Error updating user settings:', error);
+                alert('Erro ao atualizar dados');
+            }
+        }
+
+        async function handleCommissionSettings(e) {
+            e.preventDefault();
+            
+            const barberPercentage = parseInt(document.getElementById('barberPercentage').value);
+            const shopPercentage = 100 - barberPercentage;
+
+            try {
+                await db.collection(COLLECTIONS.barbers).doc(currentUser.uid).update({
+                    percentualBarbeiro: barberPercentage,
+                    percentualBarbearia: shopPercentage
+                });
+
+                alert('Percentuais atualizados com sucesso!');
+                loadDashboardData();
+
+            } catch (error) {
+                console.error('Error updating commission settings:', error);
+                alert('Erro ao atualizar percentuais');
+            }
+        }
+
+        async function generateReport() {
+            const startDate = document.getElementById('reportStartDate').value;
+            const endDate = document.getElementById('reportEndDate').value;
+
+            if (!startDate || !endDate) {
+                alert('Selecione o período para o relatório');
+                return;
+            }
+
+            try {
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                end.setHours(23, 59, 59, 999);
+
+                const movementsQuery = await db.collection(COLLECTIONS.movements)
+                    .where('barbeiroId', '==', currentUser.uid)
+                    .where('data', '>=', start)
+                    .where('data', '<=', end)
+                    .orderBy('data', 'desc')
+                    .get();
+
+                let totalValue = 0;
+                const paymentMethods = { dinheiro: 0, pix: 0, cartao: 0 };
+                const serviceTypes = { servico: 0, produto: 0 };
+
+                const reportResults = document.getElementById('reportResults');
+                let tableHTML = `
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Relatório de ${start.toLocaleDateString('pt-BR')} a ${end.toLocaleDateString('pt-BR')}</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                `;
+
+                movementsQuery.forEach(doc => {
+                    const movement = doc.data();
+                    totalValue += movement.valor || 0;
+                    
+                    if (movement.formaPagamento && paymentMethods.hasOwnProperty(movement.formaPagamento)) {
+                        paymentMethods[movement.formaPagamento] += movement.valor || 0;
+                    }
+                    
+                    if (movement.tipo && serviceTypes.hasOwnProperty(movement.tipo)) {
+                        serviceTypes[movement.tipo] += movement.valor || 0;
+                    }
+                });
+
+                // Get user percentages
+                const userDoc = await db.collection(COLLECTIONS.barbers).doc(currentUser.uid).get();
+                const userData = userDoc.data();
+                const barberPercent = userData?.percentualBarbeiro || 70;
+                const barberShare = (totalValue * barberPercent) / 100;
+                const shopShare = totalValue - barberShare;
+
+                tableHTML += `
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <p class="text-sm text-blue-600">Total Geral</p>
+                        <p class="text-2xl font-bold text-blue-800">R$ ${totalValue.toFixed(2)}</p>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <p class="text-sm text-green-600">Sua Parte (${barberPercent}%)</p>
+                        <p class="text-2xl font-bold text-green-800">R$ ${barberShare.toFixed(2)}</p>
+                    </div>
+                    <div class="bg-yellow-50 p-4 rounded-lg">
+                        <p class="text-sm text-yellow-600">Barbearia (${100-barberPercent}%)</p>
+                        <p class="text-2xl font-bold text-yellow-800">R$ ${shopShare.toFixed(2)}</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <h4 class="font-semibold text-gray-800 mb-3">Por Forma de Pagamento</h4>
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span>Dinheiro:</span>
+                                <span class="font-medium">R$ ${paymentMethods.dinheiro.toFixed(2)}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>PIX:</span>
+                                <span class="font-medium">R$ ${paymentMethods.pix.toFixed(2)}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Cartão:</span>
+                                <span class="font-medium">R$ ${paymentMethods.cartao.toFixed(2)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-gray-800 mb-3">Por Tipo</h4>
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span>Serviços:</span>
+                                <span class="font-medium">R$ ${serviceTypes.servico.toFixed(2)}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Produtos:</span>
+                                <span class="font-medium">R$ ${serviceTypes.produto.toFixed(2)}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descrição</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pagamento</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                `;
+
+                movementsQuery.forEach(doc => {
+                    const movement = doc.data();
+                    const date = movement.data.toDate();
+                    tableHTML += `
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${date.toLocaleDateString('pt-BR')} ${date.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${movement.descricao}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">R$ ${movement.valor.toFixed(2)}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${movement.formaPagamento || 'Pendente'}</td>
+                        </tr>
+                    `;
+                });
+
+                tableHTML += `
+                        </tbody>
+                    </table>
+                </div>
+                `;
+
+                reportResults.innerHTML = tableHTML;
+
+            } catch (error) {
+                console.error('Error generating report:', error);
+                alert('Erro ao gerar relatório');
+            }
+        }
+
+        // Modal functions
+        function openAppointmentModal() {
+            document.getElementById('appointmentModal').classList.remove('hidden');
+        }
+
+        function openClientModal() {
+            document.getElementById('clientModal').classList.remove('hidden');
+        }
+
+        function openProductModal() {
+            document.getElementById('productModal').classList.remove('hidden');
+        }
+
+        function openServiceModal() {
+            document.getElementById('serviceModal').classList.remove('hidden');
+        }
+
+        function openBarberModal() {
+            document.getElementById('barberModal').classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        async function resetCompleteSystem() {
+            console.log('🔴 Função resetCompleteSystem chamada!');
+            
+            const confirmText = 'RESETAR SISTEMA';
+            const userInput = prompt(`⚠️ ATENÇÃO: Esta ação irá APAGAR TODOS OS DADOS do sistema!
+
+Isso inclui:
+• Todos os barbeiros
+• Todos os clientes  
+• Todos os agendamentos
+• Todos os produtos
+• Todas as movimentações financeiras
+• Todos os relatórios
+
+Para confirmar, digite exatamente: ${confirmText}`);
+
+            if (userInput !== confirmText) {
+                alert('Operação cancelada. Texto de confirmação incorreto.');
+                return;
+            }
+
+            try {
+                console.log('🗑️ Iniciando reset completo do sistema...');
+                
+                // Lista de todas as coleções para limpar (usando os nomes corretos)
+                const collectionsToDelete = [
+                    COLLECTIONS.barbers,    // 'barbeiros'
+                    COLLECTIONS.clients,    // 'clientes'
+                    COLLECTIONS.appointments, // 'agendamentos'
+                    COLLECTIONS.products,   // 'produtos'
+                    COLLECTIONS.services,   // 'services'
+                    COLLECTIONS.movements,  // 'movimentacoes'
+                    COLLECTIONS.closures    // 'fechamentos'
+                ];
+                
+                for (const collectionName of collectionsToDelete) {
+                    console.log(`🗑️ Limpando coleção: ${collectionName}`);
+                    
+                    const snapshot = await db.collection(collectionName).get();
+                    console.log(`📊 Encontrados ${snapshot.size} documentos em ${collectionName}`);
+                    
+                    // Delete in batches to avoid timeout
+                    const batch = db.batch();
+                    let batchCount = 0;
+                    
+                    for (const doc of snapshot.docs) {
+                        batch.delete(doc.ref);
+                        batchCount++;
+                        
+                        // Commit batch every 500 operations
+                        if (batchCount >= 500) {
+                            await batch.commit();
+                            batchCount = 0;
+                        }
+                    }
+                    
+                    // Commit remaining operations
+                    if (batchCount > 0) {
+                        await batch.commit();
+                    }
+                    
+                    console.log(`✅ Coleção ${collectionName} limpa com sucesso`);
+                }
+                
+                console.log('🚀 Criando nova estrutura inicial...');
+                
+                // Reset local variables
+                allBarbers = [];
+                currentUser = null;
+                
+                // Clear UI
+                document.getElementById('userSelect').innerHTML = '<option value="">Selecione um barbeiro...</option>';
+                
+                // Create fresh initial setup
+                await createInitialSetup();
+                
+                console.log('🎉 Reset completo realizado com sucesso!');
+                alert('Sistema resetado com sucesso! Uma nova estrutura foi criada com dados de exemplo.');
+                
+            } catch (error) {
+                console.error('❌ Erro durante o reset:', error);
+                alert(`Erro durante o reset: ${error.message}`);
+            }
+        }
+
+        async function deleteBarber(barberId) {
+            if (confirm('Tem certeza que deseja excluir este barbeiro? Todos os dados relacionados serão perdidos.')) {
+                try {
+                    await db.collection(COLLECTIONS.barbers).doc(barberId).delete();
+                    alert('Barbeiro excluído com sucesso!');
+                    loadBarbers();
+                    loadAllBarbers(); // Refresh the user selector
+                } catch (error) {
+                    console.error('Error deleting barber:', error);
+                    alert('Erro ao excluir barbeiro');
+                }
+            }
+        }
+
+        // Filter functions
+        function filterAppointments(filter) {
+            // Update button styles
+            const buttons = document.querySelectorAll('#appointmentsSection button');
+            buttons.forEach(btn => {
+                if (btn.textContent.includes('Hoje') && filter === 'today') {
+                    btn.className = 'px-4 py-2 bg-yellow-500 text-white rounded-lg font-medium';
+                } else if (btn.textContent.includes('Esta Semana') && filter === 'week') {
+                    btn.className = 'px-4 py-2 bg-yellow-500 text-white rounded-lg font-medium';
+                } else if (btn.textContent.includes('Todos') && filter === 'all') {
+                    btn.className = 'px-4 py-2 bg-yellow-500 text-white rounded-lg font-medium';
+                } else if (btn.textContent.includes('Hoje') || btn.textContent.includes('Esta Semana') || btn.textContent.includes('Todos')) {
+                    btn.className = 'px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-medium hover:bg-gray-300';
+                }
+            });
+            
+            // Reload appointments with filter
+            loadAppointments();
+        }
+
+        function filterClients(filter) {
+            // Update button styles and reload clients
+            loadClients();
+        }
+
+        function editClient(clientId) {
+            // Placeholder for edit client functionality
+            alert('Funcionalidade de edição em desenvolvimento');
+        }
+
+        // Close modals when clicking outside
+        window.addEventListener('click', function(e) {
+            const modals = ['appointmentModal', 'clientModal', 'productModal', 'serviceModal', 'barberModal'];
+            modals.forEach(modalId => {
+                const modal = document.getElementById(modalId);
+                if (modal && e.target === modal) {
+                    closeModal(modalId);
+                }
+            });
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97c98017d1e01cf5',t:'MTc1NzQ1MDQyMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
